@@ -43,6 +43,11 @@ and publication require the user's explicit authorization.
 
 ## Maintain the template
 
+Define persisted and output DTOs in `src/model.d`. Use wired through
+`src/records.d` for JSON and core-cli for command parsing. Add typed fields
+to the shared model when workflow logic needs them. Preserve compatibility
+with older tasks and keep custom fields out of public views unless requested.
+
 Keep reusable changes separate from local task data. Never force-add
 `.work/`. Keep workflow policy out of the launcher. Prefer small D programs
 for reusable logic and direct argument arrays for subprocesses. Preserve

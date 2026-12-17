@@ -1,35 +1,6 @@
 module records;
 
 import sparkles.wired.json.codec : readJSONFile, toJSON, writeJSONFile;
-import sparkles.wired.policy : WireOptional;
-
-struct TaskConfig
-{
-    string repo;
-    string origin;
-    string base;
-    string branch;
-    string[] agent;
-}
-
-struct Prepared
-{
-    string repo;
-    string branch;
-    string base;
-    string commit;
-    string workspace;
-    bool inPlace;
-}
-
-struct Launch
-{
-    string session;
-    string tab;
-    string[] agent;
-    string state;
-    @WireOptional() string tabId;
-}
 
 T loadFile(T)(string path)
 {

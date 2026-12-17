@@ -1,23 +1,11 @@
 module overview;
 
-import records : Launch, Prepared, encode, loadFile;
-import sparkles.wired.policy : WireOptional;
+import model : Launch, Prepared, TaskRow;
+import records : encode, loadFile;
 import std.file : exists;
-import std.json : JSONValue; // wired's opaque passthrough type preserves fork-defined task fields
 import std.path : buildPath;
 import std.stdio : writeln;
-import std.typecons : Nullable;
 import workos : taskDir, taskIds;
-
-struct TaskRow
-{
-    string id;
-    string dir;
-    string state;
-    JSONValue task;
-    @WireOptional() Nullable!Prepared prepared;
-    @WireOptional() Nullable!Launch launch;
-}
 
 TaskRow readReceipts(string id) @safe
 {
@@ -46,7 +34,7 @@ void listTasks(bool json) @safe
     foreach (id; taskIds())
     {
         auto row = readReceipts(id);
-        row.task = loadFile!JSONValue(buildPath(row.dir, "task.json"));
+        row.task = loadFile!(typeof(row.task))(buildPath(row.dir, "task.json"));
         if (json)
             rows ~= row;
         else

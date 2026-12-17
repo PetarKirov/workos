@@ -1,34 +1,15 @@
 module dag;
 
+import model : Node, Snapshot, TaskConfig;
 import overview : readReceipts;
 import records : encode, loadFile;
 import sparkles.build_primitives.task.graph : IndexEdge, stableTopologicalOrder;
-import sparkles.wired.policy : WireOptional;
 import std.algorithm : sort;
 import std.exception : enforce;
 import std.path : buildPath;
 import std.stdio : writeln;
 import std.string : join;
 import workos : taskIds;
-
-/// Only the graph reader interprets this extension to task.json.
-private struct Dependencies
-{
-    @WireOptional() string[] dependsOn;
-}
-
-struct Node
-{
-    string id;
-    string workspaceState;
-    string[] dependsOn;
-}
-
-struct Snapshot
-{
-    uint schemaVersion = 1;
-    Node[] nodes;
-}
 
 /// All presentation data is owned. No repository probes or terminal calls.
 Snapshot snapshot() @safe
@@ -44,7 +25,7 @@ Snapshot snapshot() @safe
     foreach (id; ids)
     {
         auto row = readReceipts(id);
-        auto deps = loadFile!Dependencies(buildPath(row.dir, "task.json")).dependsOn;
+        auto deps = loadFile!TaskConfig(buildPath(row.dir, "task.json")).dependsOn;
         deps.sort();
         foreach (i, dep; deps)
         {
@@ -52,7 +33,7 @@ Snapshot snapshot() @safe
             enforce(i == 0 || dep != deps[i - 1], id ~ " repeats prerequisite " ~ dep);
             edges ~= IndexEdge(index[dep], index[id]);
         }
-        nodes ~= Node(id, row.state, deps);
+        nodes ~= Node(id: id, workspaceState: row.state, dependsOn: deps);
     }
 
     auto order = stableTopologicalOrder(ids.length, edges);

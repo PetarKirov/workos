@@ -108,6 +108,29 @@ Track only deliberately reusable, sanitized workflows in your fork. Git ignores
 `.work/` here. This does not isolate files from tools or agents. Nested checkouts
 have their own Git rules. Keep credentials in approved credential stores.
 
+## Evolve your schema
+
+[src/model.d](src/model.d) owns the persisted records and output DTOs.
+The launcher and graph reader both decode `task.json` as `TaskConfig`.
+[src/records.d](src/records.d) delegates JSON reads, writes and encoding to
+Sparkles wired. No field-by-field parser is required.
+
+For example, add `@WireOptional() string owner;` inside `TaskConfig` and
+rebuild with `nix build`. Existing tasks can omit it. New workflows can set
+`"owner": "docs-team"` and read `config.owner` directly. Update the initializer
+if you want a default for new tasks. Adding a field does not automatically
+change scheduling or expose it in the graph.
+
+By default, `ListedTask` uses wired's JSON passthrough so `list --json`
+includes unmodeled fields. Change that one alias to `TaskConfig` for a typed
+projection that emits only declared fields. Typed decoding ignores unknown
+keys. Avoid rewriting existing task files through a partial model if you
+need to preserve undeclared fields.
+
+Plan a migration before removing old names or making fields required.
+For incompatible graph output changes, update `Snapshot.schemaVersion` and
+its consumers together.
+
 ## Inspect dependencies
 
 Add an optional top-level `"dependsOn": ["guide"]` to another task's

@@ -1,6 +1,7 @@
 module workos;
 
-import records : Launch, Prepared, TaskConfig, encode, loadFile, save;
+import model : Launch, Prepared, TaskConfig;
+import records : loadFile, save;
 import sparkles.build_primitives.git_env : runGitStdout;
 import std.algorithm : canFind, sort;
 import std.ascii : isAlphaNum;
@@ -33,7 +34,8 @@ void initialize(string id, string repo, string origin) @safe
     mkdirRecurse(buildPath(getcwd(), ".work", "tasks"));
     enforce(!dir.exists, "Task already exists");
     mkdir(dir);
-    auto config = TaskConfig(repo.absolutePath.buildNormalizedPath, origin, "HEAD", "workos/" ~ id, ["codex"]);
+    auto config = TaskConfig(repo: repo.absolutePath.buildNormalizedPath, origin: origin,
+        base: "HEAD", branch: "workos/" ~ id, agent: ["codex"]);
     save(buildPath(dir, "task.json"), config);
     write(buildPath(dir, "prompt.md"), "");
     writeln(dir);
@@ -41,8 +43,9 @@ void initialize(string id, string repo, string origin) @safe
 
 struct Task
 {
-    string id, dir, repo, origin, base, branch, workspace;
-    string[] agent;
+    string id, dir, workspace;
+    TaskConfig config;
+    alias config this;
 
     string receipt() const @safe => buildPath(dir, "prepared.json");
     string prompt() const @safe => buildPath(dir, "prompt.md");
@@ -52,17 +55,11 @@ struct Task
         Task t;
         t.id = id;
         t.dir = taskDir(id);
-        auto config = loadFile!TaskConfig(buildPath(t.dir, "task.json"));
-        enforce(config.repo.length, "Empty repository path");
-        t.repo = config.repo.absolutePath.buildNormalizedPath;
-        t.origin = config.origin;
-        t.base = config.base;
-        t.branch = config.branch;
-        foreach (arg; config.agent)
-        {
+        t.config = loadFile!TaskConfig(buildPath(t.dir, "task.json"));
+        enforce(t.repo.length, "Empty repository path");
+        t.repo = t.repo.absolutePath.buildNormalizedPath;
+        foreach (arg; t.agent)
             enforce(!arg.canFind('\0'), "Invalid agent argument");
-            t.agent ~= arg;
-        }
         enforce(t.agent.length && t.agent[0].length, "Missing agent command");
         enforce(t.base.length && t.branch.length, "Missing base or branch");
         foreach (s; [t.repo, t.base, t.origin, t.branch])
@@ -140,7 +137,8 @@ struct Task
             git(repo, ["worktree", "add", "-b", branch, workspace, commit]);
         }
 
-        save(receipt, Prepared(repo, branch, base, commit, workspace, inPlace));
+        save(receipt, Prepared(repo: repo, branch: branch, base: base, commit: commit,
+            workspace: workspace, inPlace: inPlace));
         writeln(id, " prepared ", workspace, " at ", commit);
     }
 }
@@ -177,7 +175,7 @@ void openTab(ref Task task) @safe
     enforce(!marker.exists, "Previous launch recorded for " ~ task.id ~
         ". Inspect the session and archive launch.json before explicitly relaunching.");
     enforce(readText(task.prompt).strip.length, "Empty prompt for " ~ task.id);
-    auto launch = Launch(session, name, task.agent, "requested");
+    auto launch = Launch(session: session, tab: name, agent: task.agent, state: "requested");
     save(marker, launch);
 
     const message = "Read the task brief at " ~ task.prompt ~
