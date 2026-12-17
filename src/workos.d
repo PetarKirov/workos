@@ -8,7 +8,8 @@ import std.ascii : isAlphaNum;
 import std.exception : enforce;
 import std.file : SpanMode, dirEntries, exists, getcwd, isDir, mkdir, mkdirRecurse,
     readText, rmdir, write;
-import std.path : absolutePath, buildNormalizedPath, baseName, buildPath;
+import std.array : array;
+import std.path : absolutePath, asNormalizedPath, baseName, buildPath;
 import std.stdio : writeln;
 import std.string : chomp, splitLines, strip;
 
@@ -34,7 +35,7 @@ void initialize(string id, string repo, string origin) @safe
     mkdirRecurse(buildPath(getcwd(), ".work", "tasks"));
     enforce(!dir.exists, "Task already exists");
     mkdir(dir);
-    auto config = TaskConfig(repo: repo.absolutePath.buildNormalizedPath, origin: origin,
+    auto config = TaskConfig(repo: repo.absolutePath.asNormalizedPath.array, origin: origin,
         base: "HEAD", branch: "workos/" ~ id, agent: ["codex"]);
     save(buildPath(dir, "task.json"), config);
     write(buildPath(dir, "prompt.md"), "");
@@ -57,7 +58,7 @@ struct Task
         t.dir = taskDir(id);
         t.config = loadFile!TaskConfig(buildPath(t.dir, "task.json"));
         enforce(t.repo.length, "Empty repository path");
-        t.repo = t.repo.absolutePath.buildNormalizedPath;
+        t.repo = t.repo.absolutePath.asNormalizedPath.array;
         foreach (arg; t.agent)
             enforce(!arg.canFind('\0'), "Invalid agent argument");
         enforce(t.agent.length && t.agent[0].length, "Missing agent command");

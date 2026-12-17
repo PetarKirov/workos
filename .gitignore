@@ -7,3 +7,7 @@
 /result-*
 /workos
 *.o
+
+# Local DUB and ci outputs
+/build/
+/.dub/

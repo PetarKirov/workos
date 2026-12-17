@@ -1,0 +1,14 @@
+name "workos"
+targetType "executable"
+targetPath "build"
+mainSourceFile "src/cli.d"
+sourcePaths "src"
+importPaths "src"
+importPaths "$SPARKLES_SRC/libs/core-cli/src" "$SPARKLES_SRC/libs/wired/src" "$SPARKLES_SRC/libs/reflection/src"
+importPaths "$SPARKLES_SRC/libs/base/src" "$SPARKLES_SRC/libs/test-attributes/src" "$SPARKLES_SRC/libs/fuzzy/src"
+importPaths "$SPARKLES_SRC/libs/build-primitives/src"
+
+dflags "-preview=in" "-preview=dip1000" "-i=sparkles"
+buildType "checked" {
+    buildOptions "optimize" "inline" "debugInfo"
+}
