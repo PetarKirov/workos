@@ -175,6 +175,33 @@ restart anything.
   release their local claims. Keep the WorkOS checkout until linked
   worktrees have been retired.
 
+## Building and inspecting D code
+
+Start Hue from the WorkOS development shell so it inherits the pinned
+Sparkles source path and Twoslash extractor. Restart an existing viewer
+after switching shells. With Hue installed, open `hue src/cli.d`.
+
+```bash
+nix develop
+ci build
+ci run -- --help
+twoslash-extract --dub --unittest src --out build/twoslash
+```
+
+`ci build` places the binary in `build/workos`. Use `ci run -- list` to
+run the current source without refreshing the Nix-built launcher. Hue asks
+Twoslash to run `dub describe`. The [manifest](dub.sdl) supplies the local
+and Sparkles import paths. Use `--dub` for direct extraction too.
+
+The flake offers the same optional binary caches and public keys as Sparkles.
+Review the cache trust prompt according to your machine’s policy.
+
+The two files in `nix/` declare an empty DUB registry dependency set for
+Sparkles' build graph. The flake lock pins the source instead. The shell
+sets `SPARKLES_DUB_SOURCES` to that same tree so the planner can read it.
+Keep the import roots in the manifest and the Nix compiler invocation in
+sync when adding libraries.
+
 ## Shell and source
 
 The [flake](flake.nix) follows Sparkles' pinned nixpkgs and flake-parts.
@@ -183,7 +210,7 @@ build-primitives for Git isolation and dependency ordering. Run
 `workos COMMAND --help` for generated command help. `nix build` builds the
 launcher. Re-enter the shell after editing it.
 `SPARKLES_SRC` points to the pinned source. After reviewing
-`.envrc`, run `direnv allow` to activate nix-direnv. It watches `src/` and
+`.envrc`, run `direnv allow` to activate nix-direnv. It watches `src/`, `nix/` and `dub.sdl` and
 uses the default shell unless you set `DEV_SHELL=claude` in the ignored
 `.env` file. Keep credentials outside the repository.
 
