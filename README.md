@@ -159,8 +159,10 @@ The D program uses Sparkles' core-cli for parsing, wired for JSON records and
 build-primitives for Git isolation and dependency ordering. Run
 `workos COMMAND --help` for generated command help. `nix build` builds the
 launcher. Re-enter the shell after editing it.
-`SPARKLES_SRC` points to the pinned source. Optional direnv support uses the
-default shell after you review and allow `.envrc`.
+`SPARKLES_SRC` points to the pinned source. After reviewing
+`.envrc`, run `direnv allow` to activate nix-direnv. It watches `src/` and
+uses the default shell unless you set `DEV_SHELL=claude` in the ignored
+`.env` file. Keep credentials outside the repository.
 
 | Need | Included tools |
 | --- | --- |
