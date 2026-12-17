@@ -108,6 +108,28 @@ Track only deliberately reusable, sanitized workflows in your fork. Git ignores
 `.work/` here. This does not isolate files from tools or agents. Nested checkouts
 have their own Git rules. Keep credentials in approved credential stores.
 
+## Inspect dependencies
+
+Add an optional top-level `"dependsOn": ["guide"]` to another task's
+`task.json` to record that it depends on `guide`. Leave the field out for
+independent tasks. Refer to active task IDs only. Resolve references before
+archiving a prerequisite.
+
+```bash
+workos graph
+workos graph --json
+```
+
+Both views read local files without probing Git or opening tabs. Text rows show
+the task ID, workspace state and prerequisite IDs. JSON schema version 1 has
+`schemaVersion` and a `nodes` array. Each node contains `id`, `workspaceState`
+and `dependsOn`. Tasks appear after their prerequisites, with ties broken by
+ID. Missing prerequisites, duplicate edges and cycles produce an error.
+
+Dependencies are planning information. You can still prepare or open any
+explicitly selected task. A created tab gives no evidence that a prerequisite
+is complete. See [Dashboard design](docs/dashboard.md) for the UI boundary.
+
 ## Returning to work
 
 `prepared.json` records the base commit, branch and directory. `launch.json`
@@ -133,8 +155,10 @@ restart anything.
 ## Shell and source
 
 The [flake](flake.nix) follows Sparkles' pinned nixpkgs and flake-parts.
-The D program imports Sparkles' Git environment helpers directly from that
-revision. `nix build` builds the launcher. Re-enter the shell after editing it.
+The D program uses Sparkles' core-cli for parsing, wired for JSON records and
+build-primitives for Git isolation and dependency ordering. Run
+`workos COMMAND --help` for generated command help. `nix build` builds the
+launcher. Re-enter the shell after editing it.
 `SPARKLES_SRC` points to the pinned source. Optional direnv support uses the
 default shell after you review and allow `.envrc`.
 

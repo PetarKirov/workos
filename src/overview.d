@@ -19,12 +19,11 @@ struct TaskRow
     @WireOptional() Nullable!Launch launch;
 }
 
-TaskRow readRow(string id) @safe
+TaskRow readReceipts(string id) @safe
 {
     TaskRow row;
     row.id = id;
     row.dir = taskDir(id);
-    row.task = loadFile!JSONValue(buildPath(row.dir, "task.json"));
     row.state = "draft";
     const prepared = buildPath(row.dir, "prepared.json");
     if (prepared.exists)
@@ -46,7 +45,8 @@ void listTasks(bool json) @safe
     TaskRow[] rows;
     foreach (id; taskIds())
     {
-        auto row = readRow(id);
+        auto row = readReceipts(id);
+        row.task = loadFile!JSONValue(buildPath(row.dir, "task.json"));
         if (json)
             rows ~= row;
         else

@@ -23,7 +23,7 @@
             mkdir -p "$out/bin"
             libs=${inputs.sparkles}/libs
             ldc2 -O2 -preview=in -preview=dip1000 -i=sparkles \
-              -I="$libs"/{core-cli,wired,reflection,base,test-attributes,build-primitives}/src \
+              -I="$libs"/{core-cli,wired,reflection,base,test-attributes,fuzzy,build-primitives}/src \
               -of="$out/bin/workos" ${./src}/*.d
           '';
           tools = with pkgs; [

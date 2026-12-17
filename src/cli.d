@@ -5,12 +5,14 @@ import std.file : exists;
 import std.stdio : stderr;
 import workos : initialize, plan, prepare, openBatch;
 import overview : listTasks;
+import dag : showGraph;
 
 @(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
 struct WorkOS
 {
     mixin addSubCommand!Init;
     mixin addSubCommand!List;
+    mixin addSubCommand!Graph;
     mixin addSubCommand!Plan;
     mixin addSubCommand!Prepare;
     mixin addSubCommand!Open;
@@ -82,4 +84,13 @@ int main(string[] args) @system
         stderr.writeln("workos: ", e.msg);
         return 1;
     }
+}
+
+@(Command("graph", shortDescription: "Inspect task dependencies in stable prerequisite order."))
+struct Graph
+{
+    @(Option("json", description: "Emit a versioned graph snapshot without prompts or repository paths."))
+    bool json;
+
+    void run() @safe => showGraph(json);
 }
