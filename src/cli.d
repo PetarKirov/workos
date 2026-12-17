@@ -3,7 +3,8 @@ module cli;
 import sparkles.core_cli.args : Argument, Command, Option, addSubCommand, runCli;
 import std.file : exists;
 import std.stdio : stderr;
-import workos : initialize, listTasks, plan, prepare, openBatch;
+import workos : initialize, plan, prepare, openBatch;
+import overview : listTasks;
 
 @(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
 struct WorkOS

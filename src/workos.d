@@ -1,16 +1,15 @@
 module workos;
 
+import records : Launch, Prepared, TaskConfig, encode, loadFile, save;
 import sparkles.build_primitives.git_env : runGitStdout;
 import std.algorithm : canFind, sort;
 import std.ascii : isAlphaNum;
 import std.exception : enforce;
 import std.file : SpanMode, dirEntries, exists, getcwd, isDir, mkdir, mkdirRecurse,
-    readText, rename, rmdir, write;
-import std.json : JSONValue, parseJSON;
+    readText, rmdir, write;
 import std.path : absolutePath, buildNormalizedPath, baseName, buildPath;
 import std.stdio : writeln;
 import std.string : chomp, splitLines, strip;
-
 
 string git(string dir, string[] args) @safe
 {
@@ -27,12 +26,6 @@ string taskDir(string id) @safe
     return buildPath(getcwd(), ".work", "tasks", id);
 }
 
-void save(string path, JSONValue value) @safe
-{
-    write(path ~ ".tmp", value.toPrettyString ~ "\n");
-    rename(path ~ ".tmp", path);
-}
-
 void initialize(string id, string repo, string origin) @safe
 {
     enforce(repo.length, "Specify a repository directory");
@@ -40,12 +33,7 @@ void initialize(string id, string repo, string origin) @safe
     mkdirRecurse(buildPath(getcwd(), ".work", "tasks"));
     enforce(!dir.exists, "Task already exists");
     mkdir(dir);
-    JSONValue config;
-    config["repo"] = repo.absolutePath.buildNormalizedPath;
-    config["origin"] = origin;
-    config["base"] = "HEAD";
-    config["branch"] = "workos/" ~ id;
-    config["agent"] = ["codex"];
+    auto config = TaskConfig(repo.absolutePath.buildNormalizedPath, origin, "HEAD", "workos/" ~ id, ["codex"]);
     save(buildPath(dir, "task.json"), config);
     write(buildPath(dir, "prompt.md"), "");
     writeln(dir);
@@ -64,16 +52,16 @@ struct Task
         Task t;
         t.id = id;
         t.dir = taskDir(id);
-        auto config = parseJSON(readText(buildPath(t.dir, "task.json")));
-        enforce(config["repo"].str.length, "Empty repository path");
-        t.repo = config["repo"].str.absolutePath.buildNormalizedPath;
-        t.origin = config["origin"].str;
-        t.base = config["base"].str;
-        t.branch = config["branch"].str;
-        foreach (arg; config["agent"].arrayNoRef)
+        auto config = loadFile!TaskConfig(buildPath(t.dir, "task.json"));
+        enforce(config.repo.length, "Empty repository path");
+        t.repo = config.repo.absolutePath.buildNormalizedPath;
+        t.origin = config.origin;
+        t.base = config.base;
+        t.branch = config.branch;
+        foreach (arg; config.agent)
         {
-            enforce(!arg.str.canFind('\0'), "Invalid agent argument");
-            t.agent ~= arg.str;
+            enforce(!arg.canFind('\0'), "Invalid agent argument");
+            t.agent ~= arg;
         }
         enforce(t.agent.length && t.agent[0].length, "Missing agent command");
         enforce(t.base.length && t.branch.length, "Missing base or branch");
@@ -94,12 +82,12 @@ struct Task
 
     void restore() @safe
     {
-        auto record = parseJSON(readText(receipt));
-        enforce(record["repo"].str == repo && record["branch"].str == branch &&
-            record["base"].str == base, "Workspace settings changed after preparation");
-        if (record["inPlace"].boolean)
+        auto record = loadFile!Prepared(receipt);
+        enforce(record.repo == repo && record.branch == branch &&
+            record.base == base, "Workspace settings changed after preparation");
+        if (record.inPlace)
             workspace = repo;
-        enforce(record["workspace"].str == workspace, "Workspace moved");
+        enforce(record.workspace == workspace, "Workspace moved");
         verifyRepo();
         enforce(git(workspace, ["rev-parse", "--show-toplevel"]) == workspace &&
             git(workspace, ["rev-parse", "--path-format=absolute", "--git-common-dir"]) ==
@@ -134,8 +122,8 @@ struct Task
                 const path = buildPath(taskDir(other), "prepared.json");
                 if (!path.exists)
                     continue;
-                auto prior = parseJSON(readText(path));
-                enforce(prior["workspace"].str != repo,
+                auto prior = loadFile!Prepared(path);
+                enforce(prior.workspace != repo,
                     "Checkout already claimed by " ~ other ~ ". Use a linked worktree.");
             }
             enforce(!git(repo, ["status", "--porcelain", "--untracked-files=normal"]).length,
@@ -152,14 +140,7 @@ struct Task
             git(repo, ["worktree", "add", "-b", branch, workspace, commit]);
         }
 
-        JSONValue record;
-        record["repo"] = repo;
-        record["branch"] = branch;
-        record["base"] = base;
-        record["commit"] = commit;
-        record["workspace"] = workspace;
-        record["inPlace"] = inPlace;
-        save(receipt, record);
+        save(receipt, Prepared(repo, branch, base, commit, workspace, inPlace));
         writeln(id, " prepared ", workspace, " at ", commit);
     }
 }
@@ -174,39 +155,6 @@ string[] taskIds() @safe
             ids ~= entry.name.baseName;
     return ids.sort.release;
 }
-
-void listTasks(bool json) @safe
-{
-    JSONValue[] records;
-    foreach (id; taskIds())
-    {
-        const dir = taskDir(id);
-        JSONValue record;
-        record["id"] = id;
-        record["dir"] = dir;
-        string state = "draft";
-        foreach (kind; ["task", "prepared", "launch"])
-        {
-            const path = buildPath(dir, kind ~ ".json");
-            if (!path.exists)
-                continue;
-            auto data = parseJSON(readText(path));
-            record[kind] = data;
-            if (kind == "prepared")
-                state = "prepared";
-            if (kind == "launch")
-                state = data["state"].str;
-        }
-        record["state"] = state;
-        if (json)
-            records ~= record;
-        else
-            writeln(id, "\t", state, "\t", dir);
-    }
-    if (json)
-        writeln(JSONValue(records).toPrettyString);
-}
-
 
 void openTab(ref Task task) @safe
 {
@@ -229,11 +177,7 @@ void openTab(ref Task task) @safe
     enforce(!marker.exists, "Previous launch recorded for " ~ task.id ~
         ". Inspect the session and archive launch.json before explicitly relaunching.");
     enforce(readText(task.prompt).strip.length, "Empty prompt for " ~ task.id);
-    JSONValue launch;
-    launch["session"] = session;
-    launch["tab"] = name;
-    launch["agent"] = task.agent;
-    launch["state"] = "requested";
+    auto launch = Launch(session, name, task.agent, "requested");
     save(marker, launch);
 
     const message = "Read the task brief at " ~ task.prompt ~
@@ -241,8 +185,8 @@ void openTab(ref Task task) @safe
     auto result = execute(prefix ~ ["new-tab", "--name", name, "--cwd", task.workspace, "--"]
         ~ task.agent ~ message);
     enforce(result.status == 0, result.output);
-    launch["state"] = "tab-created";
-    launch["tabId"] = result.output.chomp;
+    launch.state = "tab-created";
+    launch.tabId = result.output.chomp;
     save(marker, launch);
     writeln(task.id, " opened ", session, "/", name);
 }
