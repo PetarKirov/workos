@@ -1,0 +1,150 @@
+# WorkOS
+
+A personal workspace for coordinating interactive development across repositories.
+Bring a high-level goal to an agent, review the proposed tasks, then open the ones
+you want to work on. You own this checkout and can adapt it for each assignment.
+
+## First session
+
+Use a machine with Git, Nix with flakes enabled, and access to this private repo.
+Clone into a persistent directory. Git records absolute paths for linked worktrees.
+
+```bash
+git clone git@github.com:PetarKirov/workos.git
+cd workos
+nix develop
+zellij --session workos
+codex
+```
+
+For Claude Code, enter with `nix develop .#claude` instead and run `claude` in
+Zellij. This shell additionally opts into the unfree Claude Code package.
+Use the same shell for the coordinator and tabs. A running Zellij server can
+retain its original environment. Start a fresh named session from the chosen
+shell if the tools are missing. Sign in to your approved tools on this machine.
+The shell supplies binaries only. It neither configures accounts nor supplies
+credentials. For an existing session use `zellij attach workos`.
+
+A useful first instruction for the coordinator is
+
+> Read AGENTS.md. Help me turn this goal into a small batch of tasks. Inspect
+> only the sources I identify, check for work already underway, and preserve
+> unresolved questions. Keep inputs and notes under .work/. Show me the plan
+> before touching target repositories or starting agents. Ask which agent
+> command and permissions I want to use.
+
+Add your goal and local paths. For example, coordinate a documentation refresh
+across several repositories with different owners. Decide how to group work,
+what evidence matters and how to prioritize it with the coordinator.
+
+## One task by hand
+
+Run the CLI from this checkout's root. Use the physical path to a separate
+repository. Replace the example path before running these commands.
+
+```bash
+workos init guide "$HOME/code/team/project"
+printf '%s\n' 'Read the setup guide. Identify unclear steps and discuss them with me before editing.' > .work/tasks/guide/prompt.md
+workos plan guide
+workos prepare guide
+workos open guide
+```
+
+- `init` creates a local task directory and an empty prompt. To allow cloning
+  during preparation, supply a third argument such as
+  `git@github.com:team/project.git`. When set, the URL must exactly match
+  `git remote get-url origin` in an existing checkout.
+- `plan` displays the configured paths, base, branch, agent and prompt path.
+  It performs no fetch or mutation. Inspect the prompt and configuration too.
+  Verify the base is current yourself. The default `HEAD` is the local checkout's
+  current commit, which could be a feature branch.
+- `prepare` creates a fresh branch in `.work/worktrees/guide`. It never resets an
+  existing branch. Repeating it verifies the recorded workspace and branch.
+  For a known idle, clean checkout at the chosen base, explicitly use
+  `workos prepare --in-place guide` instead. This switches the existing checkout
+  to a new branch. A clean checkout can still be in use.
+- `open` checks the prepared workspace and asks the current Zellij session
+  to create `workos-guide`. The agent gets a pointer to the brief as one final
+  argument. It needs permission to read that file. Keep the tab open to
+  collaborate. No permissions are automatically approved.
+- `workos list` shows local records. `workos list --json` exposes the same
+  tasks with their configuration and receipts for your own tools.
+
+For batches use explicit IDs, for example `workos plan guide examples`,
+`workos prepare guide examples` and `workos open guide examples`. Commands run
+in order and stop at the first failure. Earlier actions remain in place.
+A batch bounds what you start now. There is no background queue.
+
+## Customize the workflow
+
+Each task lives at `.work/tasks/ID/`. IDs start with an ASCII letter or digit
+and can also contain dots, underscores and hyphens, up to 64 characters.
+Edit `task.json` before preparation. This example uses a different base and agent.
+
+```json
+{
+  "repo": "/absolute/path/to/project",
+  "origin": "",
+  "base": "origin/main",
+  "branch": "docs/guide",
+  "agent": ["claude"],
+  "meta": { "group": "documentation", "order": 2 }
+}
+```
+
+The first five fields are required. `agent` is a trusted executable and argument
+array, passed directly without shell interpolation. Use a wrapper executable
+for runtimes that need a different prompt interface. Never copy a command from
+untrusted input. Additional fields are preserved in list output and ignored by
+the launcher. For example, a personal view can sort on your own metadata.
+
+```bash
+workos list --json | jq 'sort_by(.task.meta.order // 999)[] | [.id, .state, .task.meta.group]'
+```
+
+Keep source material in `.work/inbox/`, private procedures in `.work/AGENTS.md`
+and local notes, handoffs or outputs beside each prompt. Create these as needed.
+Track only deliberately reusable, sanitized workflows in your fork. Git ignores
+`.work/` here. This does not isolate files from tools or agents. Nested checkouts
+have their own Git rules. Keep credentials in approved credential stores.
+
+## Returning to work
+
+`prepared.json` records the base commit, branch and directory. `launch.json`
+records a launch request before contacting Zellij and the tab ID on success.
+These are receipts, not proof of a running agent or completed work. Use the
+runtime's own conversation history to resume. WorkOS does not automatically
+restart anything.
+
+- If a tab already has the requested name, inspect it. WorkOS will not start
+  another. If only a launch receipt remains, inspect the session first. Move
+  the receipt to a dated filename before deliberately relaunching. A new
+  launch starts a fresh conversation unless your chosen command resumes one.
+- After interruption inspect the task directory and `git worktree list` in the
+  target repo. An incomplete preparation can leave a branch or worktree
+  without a receipt. Preserve changes and reconcile manually. Only remove a
+  stale empty `busy` directory after confirming no command owns it.
+- Serialize mutations of the same repo. The busy marker is per task. Avoid
+  reusing IDs. When finished, review changes and retire linked worktrees
+  through Git. Archive completed task directories outside `.work/tasks/` to
+  release their local claims. Keep the WorkOS checkout until linked
+  worktrees have been retired.
+
+## Shell and source
+
+The [flake](flake.nix) follows Sparkles' pinned nixpkgs and flake-parts.
+The D program imports Sparkles' Git environment helpers directly from that
+revision. `nix build` builds the launcher. Re-enter the shell after editing it.
+`SPARKLES_SRC` points to the pinned source. Optional direnv support uses the
+default shell after you review and allow `.envrc`.
+
+| Need | Included tools |
+| --- | --- |
+| Local work and agents | Git, OpenSSH, Zellij, Codex, optional Claude Code |
+| External integrations | gh, glab, jira, curl |
+| Documents | Poppler utilities including pdftotext, Tesseract, Python with pdfplumber and openpyxl |
+| Local data and development | jq, sqlite3, rg, fd, Python, ldc2 |
+
+Use approved environments for each target's own build tools. WorkOS runs
+locally under your account. It provides no sandbox, deadline enforcement,
+central approval service, distributed execution or automatic external writes.
