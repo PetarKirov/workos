@@ -19,7 +19,14 @@
       perSystem =
         { pkgs, system, ... }:
         let
+          workos = pkgs.runCommand "workos" { nativeBuildInputs = [ pkgs.ldc ]; } ''
+            mkdir -p "$out/bin"
+            src=${inputs.sparkles}/libs/build-primitives/src
+            ldc2 -O2 -preview=in -preview=dip1000 -I="$src" -of="$out/bin/workos" \
+              ${./src/workos.d} "$src/sparkles/build_primitives/git_env.d"
+          '';
           tools = with pkgs; [
+            workos
             git
             openssh
             gh
@@ -50,6 +57,7 @@
           };
         in
         {
+          packages.default = workos;
           devShells.default = shell [ ];
           devShells.claude = shell [ withClaude.claude-code ];
         };
