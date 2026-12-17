@@ -21,9 +21,10 @@
         let
           workos = pkgs.runCommand "workos" { nativeBuildInputs = [ pkgs.ldc ]; } ''
             mkdir -p "$out/bin"
-            src=${inputs.sparkles}/libs/build-primitives/src
-            ldc2 -O2 -preview=in -preview=dip1000 -I="$src" -of="$out/bin/workos" \
-              ${./src/workos.d} "$src/sparkles/build_primitives/git_env.d"
+            libs=${inputs.sparkles}/libs
+            ldc2 -O2 -preview=in -preview=dip1000 -i=sparkles \
+              -I="$libs"/{core-cli,wired,reflection,base,test-attributes,build-primitives}/src \
+              -of="$out/bin/workos" ${./src}/*.d
           '';
           tools = with pkgs; [
             workos

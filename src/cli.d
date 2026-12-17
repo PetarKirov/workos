@@ -1,0 +1,84 @@
+module cli;
+
+import sparkles.core_cli.args : Argument, Command, Option, addSubCommand, runCli;
+import std.file : exists;
+import std.stdio : stderr;
+import workos : initialize, listTasks, plan, prepare, openBatch;
+
+@(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
+struct WorkOS
+{
+    mixin addSubCommand!Init;
+    mixin addSubCommand!List;
+    mixin addSubCommand!Plan;
+    mixin addSubCommand!Prepare;
+    mixin addSubCommand!Open;
+}
+
+@(Command("init", shortDescription: "Create a task with an empty prompt."))
+struct Init
+{
+    @(Argument("ID")) string id;
+    @(Argument("REPO", description: "Physical path of the target checkout."))
+    string repo;
+    @(Argument("CLONE_URL", optional: true, description: "Expected origin, used to clone a missing repository."))
+    string origin;
+
+    void run() @safe => initialize(id, repo, origin);
+}
+
+@(Command("list", shortDescription: "List task and launch receipts."))
+struct List
+{
+    @(Option("json", description: "Include user-defined fields and receipts as JSON."))
+    bool json;
+
+    void run() @safe => listTasks(json);
+}
+
+@(Command("plan", shortDescription: "Show the selected workspaces without changing them."))
+struct Plan
+{
+    @(Argument("ID...", description: "One or more task IDs in the requested order."))
+    string[] ids;
+
+    void run() @safe => plan(ids);
+}
+
+@(Command("prepare", shortDescription: "Create a new branch in an isolated worktree."))
+struct Prepare
+{
+    @(Option("in-place", description: "Use one explicitly selected idle, clean checkout."))
+    bool inPlace;
+    @(Argument("ID...", description: "One or more task IDs in the requested order."))
+    string[] ids;
+
+    void run() @safe => prepare(ids, inPlace);
+}
+
+@(Command("open", shortDescription: "Start interactive agents in the current Zellij session."))
+struct Open
+{
+    @(Argument("ID...", description: "One or more task IDs in the requested order."))
+    string[] ids;
+
+    void run() @safe => openBatch(ids);
+}
+
+int main(string[] args) @system
+{
+    try
+    {
+        return runCli!WorkOS(args, (ref parsed) {
+            if (exists("flake.nix") && exists("src/workos.d"))
+                return 0;
+            stderr.writeln("workos: Run in the WorkOS checkout root");
+            return 1;
+        });
+    }
+    catch (Exception e)
+    {
+        stderr.writeln("workos: ", e.msg);
+        return 1;
+    }
+}

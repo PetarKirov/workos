@@ -8,18 +8,9 @@ import std.file : SpanMode, dirEntries, exists, getcwd, isDir, mkdir, mkdirRecur
     readText, rename, rmdir, write;
 import std.json : JSONValue, parseJSON;
 import std.path : absolutePath, buildNormalizedPath, baseName, buildPath;
-import std.stdio : stderr, writeln;
+import std.stdio : writeln;
 import std.string : chomp, splitLines, strip;
 
-enum usage = `workos init ID REPO [CLONE_URL]
-workos list [--json]
-workos plan ID...
-workos prepare ID...
-workos prepare --in-place ID
-workos open ID...
-
-Run from the WorkOS checkout. Edit .work/tasks/ID/{task.json,prompt.md}
-before preparing. Each ID selects one workspace. No implicit batch.`;
 
 string git(string dir, string[] args) @safe
 {
@@ -42,19 +33,18 @@ void save(string path, JSONValue value) @safe
     rename(path ~ ".tmp", path);
 }
 
-void initialize(string[] args) @safe
+void initialize(string id, string repo, string origin) @safe
 {
-    enforce(args.length == 2 || args.length == 3, usage);
-    enforce(args[1].length, "Specify a repository directory");
-    const dir = taskDir(args[0]);
+    enforce(repo.length, "Specify a repository directory");
+    const dir = taskDir(id);
     mkdirRecurse(buildPath(getcwd(), ".work", "tasks"));
     enforce(!dir.exists, "Task already exists");
     mkdir(dir);
     JSONValue config;
-    config["repo"] = args[1].absolutePath.buildNormalizedPath;
-    config["origin"] = args.length == 3 ? args[2] : "";
+    config["repo"] = repo.absolutePath.buildNormalizedPath;
+    config["origin"] = origin;
     config["base"] = "HEAD";
-    config["branch"] = "workos/" ~ args[0];
+    config["branch"] = "workos/" ~ id;
     config["agent"] = ["codex"];
     save(buildPath(dir, "task.json"), config);
     write(buildPath(dir, "prompt.md"), "");
@@ -217,58 +207,6 @@ void listTasks(bool json) @safe
         writeln(JSONValue(records).toPrettyString);
 }
 
-int main(string[] args) @safe
-{
-    try
-    {
-        if (args.length == 1 || args[1] == "--help")
-        {
-            writeln(usage);
-            return 0;
-        }
-        enforce(exists("flake.nix") && exists("src/workos.d"), "Run in the WorkOS checkout root");
-        const command = args[1];
-        auto ids = args[2 .. $];
-        if (command == "init")
-            initialize(ids);
-        else if (command == "list" && (!ids.length || ids == ["--json"]))
-            listTasks(ids.length != 0);
-        else
-        {
-            const inPlace = command == "prepare" && ids.length && ids[0] == "--in-place";
-            if (inPlace)
-                ids = ids[1 .. $];
-            enforce(ids.length && (!inPlace || ids.length == 1), usage);
-            foreach (id; ids)
-            {
-                auto task = Task.load(id);
-                if (command == "plan")
-                {
-                    if (task.receipt.exists)
-                        task.restore();
-                    writeln(id, "  ", task.repo.exists ? "local" : "missing", "  ", task.repo,
-                        "  ", task.base, " -> ", task.branch, "  ", task.workspace,
-                        "  ", task.agent, "  ", task.prompt);
-                    continue;
-                }
-                enforce(command == "prepare" || command == "open", usage);
-                const lock = buildPath(task.dir, "busy");
-                mkdir(lock);
-                scope (exit) rmdir(lock);
-                if (command == "prepare")
-                    task.prepare(inPlace);
-                else
-                    openTab(task);
-            }
-        }
-        return 0;
-    }
-    catch (Exception e)
-    {
-        (() @trusted => stderr.writeln("workos: ", e.msg))();
-        return 1;
-    }
-}
 
 void openTab(ref Task task) @safe
 {
@@ -308,3 +246,38 @@ void openTab(ref Task task) @safe
     save(marker, launch);
     writeln(task.id, " opened ", session, "/", name);
 }
+
+void plan(string[] ids) @safe
+{
+    enforce(ids.length, "Select at least one task");
+    foreach (id; ids)
+    {
+        auto task = Task.load(id);
+        if (task.receipt.exists)
+            task.restore();
+        writeln(id, "  ", task.repo.exists ? "local" : "missing", "  ", task.repo,
+            "  ", task.base, " -> ", task.branch, "  ", task.workspace,
+            "  ", task.agent, "  ", task.prompt);
+    }
+}
+
+private void withTasks(alias action)(string[] ids)
+{
+    enforce(ids.length, "Select at least one task");
+    foreach (id; ids)
+    {
+        auto task = Task.load(id);
+        const lock = buildPath(task.dir, "busy");
+        mkdir(lock);
+        scope (exit) rmdir(lock);
+        action(task);
+    }
+}
+
+void prepare(string[] ids, bool inPlace) @safe
+{
+    enforce(!inPlace || ids.length == 1, "--in-place requires exactly one task");
+    withTasks!((ref Task task) => task.prepare(inPlace))(ids);
+}
+
+void openBatch(string[] ids) @safe => withTasks!openTab(ids);
