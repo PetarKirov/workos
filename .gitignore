@@ -1,0 +1,9 @@
+# Private local inputs, task records, prompts and checkouts
+/.work/
+/.direnv/
+.env
+.env.*
+/result
+/result-*
+/workos
+*.o
