@@ -4,6 +4,8 @@ A personal workspace for coordinating interactive development across repositorie
 Bring a high-level goal to an agent, review the proposed tasks, then open the ones
 you want to work on. You own this checkout and can adapt it for each assignment.
 
+See [how a task becomes a workspace](docs/architecture.md) for the design and customization boundaries.
+
 ## First session
 
 Use a machine with Git, Nix with flakes enabled, and access to this private repo.
