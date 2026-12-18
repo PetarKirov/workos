@@ -204,7 +204,7 @@ void plan(string[] ids) @safe
     }
 }
 
-private void withTasks(alias action)(string[] ids)
+void withTasks(alias action)(string[] ids)
 {
     enforce(ids.length, "Select at least one task");
     foreach (id; ids)

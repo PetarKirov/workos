@@ -146,14 +146,31 @@ workos graph --json
 ```
 
 Both views read local files without probing Git or opening tabs. Text rows show
-the task ID, workspace state and prerequisite IDs. JSON schema version 1 has
-`schemaVersion` and a `nodes` array. Each node contains `id`, `workspaceState`
+the task ID, workspace state, progress and prerequisite IDs. JSON schema version 2 has
+`schemaVersion` and a `nodes` array. Each node contains `id`, `workspaceState`, `status`
 and `dependsOn`. Tasks appear after their prerequisites, with ties broken by
 ID. Missing prerequisites, duplicate edges and cycles produce an error.
 
 Dependencies are planning information. You can still prepare or open any
 explicitly selected task. A created tab gives no evidence that a prerequisite
 is complete. See [Dashboard design](docs/dashboard.md) for the UI boundary.
+
+## Record progress
+
+```bash
+workos mark guide active
+workos mark guide blocked "Waiting on the owner. Resume with the setup section."
+workos list --json | jq '.[] | {id, progress}'
+workos mark guide active
+workos mark guide done "Owner accepted the revision."
+```
+
+A missing `progress.json` means `pending`. You can correct any status, including
+reopening a completed task. The optional text replaces the current handoff.
+Omit it to preserve the note. For longer context use a local sidecar and
+record its name. The agent receives only the pointer to the brief, so link
+any relevant handoff there. Graph exports include the status and omit the note.
+Marking a task has no effect on tabs, branches or dependency enforcement.
 
 ## Returning to work
 

@@ -19,6 +19,7 @@ The agent runs under your account with the access you grant it.
 | What should happen? | User-owned configuration and brief | Coordinator, launcher and agent |
 | What was prepared? | `prepared.json` | Launcher verifies the recorded workspace against Git before reuse |
 | Was a tab requested? | `launch.json` | Launcher checks for duplicate launches, views display the receipt |
+| What did the user decide? | `progress.json` | List includes the handoff, the graph projects status only |
 | What is running now? | Zellij and the agent runtime | User inspecting the session |
 | Which tasks depend on this one? | Other tasks' `dependsOn` lists | Graph projection |
 

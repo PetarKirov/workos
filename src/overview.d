@@ -1,6 +1,7 @@
 module overview;
 
 import model : Launch, Prepared, TaskRow;
+import progress : readProgress;
 import records : encode, loadFile;
 import std.file : exists;
 import std.path : buildPath;
@@ -12,6 +13,7 @@ TaskRow readReceipts(string id) @safe
     TaskRow row;
     row.id = id;
     row.dir = taskDir(id);
+    row.progress = readProgress(row.dir);
     row.state = "draft";
     const prepared = buildPath(row.dir, "prepared.json");
     if (prepared.exists)
@@ -38,7 +40,7 @@ void listTasks(bool json) @safe
         if (json)
             rows ~= row;
         else
-            writeln(row.id, "\t", row.state, "\t", row.dir);
+            writeln(row.id, "\t", row.state, "\t", row.progress.status, "\t", row.dir);
     }
     if (json)
         writeln(encode(rows));

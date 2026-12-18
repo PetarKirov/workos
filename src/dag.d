@@ -33,7 +33,7 @@ Snapshot snapshot() @safe
             enforce(i == 0 || dep != deps[i - 1], id ~ " repeats prerequisite " ~ dep);
             edges ~= IndexEdge(index[dep], index[id]);
         }
-        nodes ~= Node(id: id, workspaceState: row.state, dependsOn: deps);
+        nodes ~= Node(id: id, workspaceState: row.state, status: row.progress.status, dependsOn: deps);
     }
 
     auto order = stableTopologicalOrder(ids.length, edges);
@@ -59,5 +59,5 @@ void showGraph(bool json) @safe
         writeln(encode(graph));
     else
         foreach (node; graph.nodes)
-            writeln(node.id, "\t", node.workspaceState, "\t", node.dependsOn.join(", "));
+            writeln(node.id, "\t", node.workspaceState, "\t", node.status, "\t", node.dependsOn.join(", "));
 }

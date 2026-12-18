@@ -6,6 +6,7 @@ import std.stdio : stderr;
 import workos : initialize, plan, prepare, openBatch;
 import overview : listTasks;
 import dag : showGraph;
+import progress : mark;
 
 @(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
 struct WorkOS
@@ -13,6 +14,7 @@ struct WorkOS
     mixin addSubCommand!Init;
     mixin addSubCommand!List;
     mixin addSubCommand!Graph;
+    mixin addSubCommand!Mark;
     mixin addSubCommand!Plan;
     mixin addSubCommand!Prepare;
     mixin addSubCommand!Open;
@@ -93,4 +95,15 @@ struct Graph
     bool json;
 
     void run() @safe => showGraph(json);
+}
+
+@(Command("mark", shortDescription: "Record an explicit decision about task progress."))
+struct Mark
+{
+    @(Argument("ID")) string id;
+    @(Argument("STATUS", description: "pending, active, blocked or done")) string status;
+    @(Argument("HANDOFF", optional: true, description: "Replace the local handoff note."))
+    string handoff;
+
+    void run() @safe => mark(id, status, handoff);
 }

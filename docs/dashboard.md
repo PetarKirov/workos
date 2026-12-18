@@ -24,8 +24,8 @@ safe to open while work is in progress.
 
 Workspace receipts distinguish draft, prepared, launch requested and tab
 created. They say nothing about whether an agent is running or a person has
-accepted its work. Before adding a ready queue, define who records completion,
-how it is corrected, and which dependency conditions each workflow requires.
+accepted its work. The user records completion with `mark`. Before adding a ready queue, define
+which dependency conditions each workflow requires.
 Do not infer success from a terminal closing.
 
 ## Sparkles reuse

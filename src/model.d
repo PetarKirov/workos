@@ -38,6 +38,13 @@ struct Launch
     @WireOptional() string tabId;
 }
 
+/// progress.json. Owned by the user, independent of workspace receipts.
+struct Progress
+{
+    string status = "pending";
+    @WireOptional() string handoff;
+}
+
 /// Switch to TaskConfig for a closed, typed list projection.
 alias ListedTask = JSONValue;
 
@@ -49,6 +56,7 @@ struct TaskRow
     string dir;
     string state;
     ListedTask task;
+    Progress progress;
     @WireOptional() Nullable!Prepared prepared;
     @WireOptional() Nullable!Launch launch;
 }
@@ -58,11 +66,12 @@ struct Node
 {
     string id;
     string workspaceState;
+    string status;
     string[] dependsOn;
 }
 
 struct Snapshot
 {
-    uint schemaVersion = 1;
+    uint schemaVersion = 2;
     Node[] nodes;
 }
