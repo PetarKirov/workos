@@ -8,6 +8,7 @@ import overview : listTasks;
 import dag : showGraph;
 import progress : mark;
 import terminal : dashboard;
+import browser : exportDashboard;
 
 @(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
 struct WorkOS
@@ -16,6 +17,7 @@ struct WorkOS
     mixin addSubCommand!List;
     mixin addSubCommand!Graph;
     mixin addSubCommand!Tui;
+    mixin addSubCommand!Web;
     mixin addSubCommand!Mark;
     mixin addSubCommand!Plan;
     mixin addSubCommand!Prepare;
@@ -123,4 +125,10 @@ struct Focus
 struct Tui
 {
     void run() @safe => dashboard();
+}
+
+@(Command("web", shortDescription: "Write a self-contained snapshot to .work/dashboard.html."))
+struct Web
+{
+    void run() @safe => exportDashboard();
 }

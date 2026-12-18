@@ -6,6 +6,12 @@ of each dependency. Only IDs from the snapshot can return to the launcher.
 The picker starts with fresh selections on each refresh and returns to the
 first selected ID in graph order when possible.
 
+`workos web` embeds the same wired snapshot in a local HTML file. The browser
+uses the task ID in the URL fragment for selection. It reconstructs outgoing
+edges in memory, renders labels as text and makes no network requests.
+The export timestamp indicates when the files were read. Regenerating the
+file replaces the last successful export only after writing the new one.
+
 ## Data flow
 
 1. Read the active task directories and receipts. `src/overview.d` derives the
@@ -20,8 +26,8 @@ first selected ID in graph order when possible.
    shared prerequisite once and link both dependents to it. A tree widget
    alone would hide the second relationship or duplicate the task.
 4. Refresh explicitly first. Later, coalesce filesystem notifications and
-   reload the snapshot. If a refresh fails, the terminal exits with an error. Label any retained
-   view stale. Never run `prepare` or `open` as part of a refresh.
+   reload the snapshot. If a refresh fails, the terminal exits with an error.
+   The browser retains the dated snapshot. Never run `prepare` or `open` as part of a refresh.
 
 Workspace receipts distinguish draft, prepared, launch requested and tab
 created. They say nothing about whether an agent is running or a person has
@@ -29,7 +35,7 @@ accepted its work. The user records completion with `mark`. Before adding a read
 which dependency conditions each workflow requires.
 Do not infer success from a terminal closing.
 
-## Sparkles reuse
+## Sparkles reuse and future options
 
 Paths below are relative to the checkout at `$SPARKLES_SRC` in the dev shell.
 
@@ -38,10 +44,10 @@ Paths below are relative to the checkout at `$SPARKLES_SRC` in the dev shell.
 | Stable plan | `libs/build-primitives/src/sparkles/build_primitives/task/graph.d` | Reuse index ordering now. Introduce `TaskGraphBuilder` when actions have concrete execution semantics. |
 | Live execution | `task/model.d`, `task/live_view.d` alongside that graph | Reduce typed events for managed runs. Keep the durable task ID distinct from each run's task index. |
 | Terminal progress | `apps/ci/src/task/reporter_live.d` and `libs/ui/src/sparkles/ui/components/tasklist.d` | CI demonstrates a consumer. Keep its build policy and reporter out of WorkOS dependencies. |
-| Interactive terminal | `libs/ui-app/src/sparkles/ui_app/run_app.d`, `ui-tui`, UI table and tree components | Use a shared component with explicit actions. Exercise selection and refresh through `runAppRecorded`. |
-| Browser | `libs/ui-app/src/sparkles/ui_app/backend.d` and `libs/http/src/sparkles/http/server.d` | HTML is a passive backend. Start with a read-only viewer of the JSON export. The Linux HTTP example supplies no dashboard access policy. |
+| Interactive terminal | `libs/ui-app/src/sparkles/ui_app/run_app.d`, `ui-tui`, UI table and tree components | For a native replacement of fzf, use a shared component with explicit actions. Exercise selection and refresh through `runAppRecorded`. |
+| Browser | `libs/ui-app/src/sparkles/ui_app/backend.d` and `libs/http/src/sparkles/http/server.d` | HTML is a passive backend. The local viewer embeds the JSON export. The Linux HTTP example supplies no dashboard access policy. |
 
-The browser needs only IDs, edges and workspace states for the first view.
+The browser reads IDs, edges, progress and workspace states.
 Even IDs can be sensitive. Keep exports local, render labels as text and avoid
 serving `.work/` or forwarding `list --json`, which includes local paths,
 commands and custom metadata. A future remote client needs authenticated reads

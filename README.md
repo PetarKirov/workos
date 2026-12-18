@@ -173,6 +173,18 @@ tasks. Press Enter without typing to go back. The picker orders selected
 IDs by the graph and never adds prerequisites. Review the current briefs
 and configuration before launching. Use the CLI for in-place preparation.
 
+## Browse in a browser
+
+Run `workos web` and open `.work/dashboard.html` in your browser. The file
+works offline. Filter by task ID or status, then select a row to follow
+its prerequisites and dependents. Following a link clears filters so the
+destination is visible. The URL fragment keeps the selected ID on reload.
+
+Run the command again and reload to see changes. If generation fails, the
+previous export remains on disk. Check its timestamp. The file contains
+the graph, including potentially sensitive IDs, and no prompts, paths,
+agent commands, custom metadata or handoffs. Keep it local.
+
 ## Record progress
 
 ```bash

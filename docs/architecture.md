@@ -58,3 +58,10 @@ Use the [dashboard contract](dashboard.md) for a new view. Add a field to
 the [shared schema](../README.md#evolve-your-schema) when multiple commands
 need its meaning. Keep personal notes and provider data local. Expose a
 field in a shared view only after deciding who should see it.
+
+[terminal.d](../src/terminal.d) uses fzf to select IDs. It shows the plan and after review
+calls the same preparation and launch functions as the CLI. Focus is a separate action.
+[browser.d](../src/browser.d) renders a portable read-only snapshot. There
+is no web server. Neither view infers progress from a launch. The user
+records a decision through [progress.d](../src/progress.d), independently
+of the launcher. Only the local list includes the handoff.

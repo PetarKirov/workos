@@ -30,7 +30,8 @@ Start from the user's goal. Do not require a fixed input format or provider.
    Run `workos prepare` and `workos open` for the selected IDs. Inspect
    failures before retrying. Never infer completion from a tab name.
 7. For follow-up, keep a short local handoff with decisions, evidence,
-   remaining work and any runtime conversation reference. Preserve active
+   remaining work and any runtime conversation reference. Use `workos mark`
+   for explicit decisions and `workos focus` to revisit a tab. Preserve active
    tabs and uncommitted changes. Reconcile before resuming.
 
 ## Write a useful prompt
