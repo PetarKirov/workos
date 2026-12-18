@@ -3,7 +3,7 @@ module cli;
 import sparkles.core_cli.args : Argument, Command, Option, addSubCommand, runCli;
 import std.file : exists;
 import std.stdio : stderr;
-import workos : initialize, plan, prepare, openBatch;
+import workos : initialize, plan, prepare, openBatch, focus;
 import overview : listTasks;
 import dag : showGraph;
 import progress : mark;
@@ -18,6 +18,7 @@ struct WorkOS
     mixin addSubCommand!Plan;
     mixin addSubCommand!Prepare;
     mixin addSubCommand!Open;
+    mixin addSubCommand!Focus;
 }
 
 @(Command("init", shortDescription: "Create a task with an empty prompt."))
@@ -106,4 +107,12 @@ struct Mark
     string handoff;
 
     void run() @safe => mark(id, status, handoff);
+}
+
+@(Command("focus", shortDescription: "Switch to an existing tab in the recorded Zellij session."))
+struct Focus
+{
+    @(Argument("ID")) string id;
+
+    void run() @safe => focus(id);
 }

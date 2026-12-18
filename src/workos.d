@@ -224,3 +224,24 @@ void prepare(string[] ids, bool inPlace) @safe
 }
 
 void openBatch(string[] ids) @safe => withTasks!openTab(ids);
+
+/// Return to an existing tab without ever issuing a launch request.
+void focus(string id) @safe
+{
+    import std.algorithm : count;
+    import std.process : environment, execute;
+
+    const launch = loadFile!Launch(buildPath(taskDir(id), "launch.json"));
+    const session = environment.get("ZELLIJ_SESSION_NAME");
+    enforce(session.length && session == launch.session,
+        "Attach to the recorded Zellij session first: " ~ launch.session);
+    const name = "workos-" ~ id;
+    enforce(launch.tab == name, "Unexpected tab name in launch receipt");
+    const prefix = ["zellij", "--session", session, "action"];
+    auto tabs = execute(prefix ~ "query-tab-names");
+    enforce(tabs.status == 0, tabs.output);
+    enforce(tabs.output.splitLines.count(name) == 1,
+        "Expected exactly one tab named " ~ name ~ ". Inspect the session.");
+    auto result = execute(prefix ~ ["go-to-tab-name", name]);
+    enforce(result.status == 0, result.output);
+}

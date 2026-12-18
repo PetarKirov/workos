@@ -174,6 +174,10 @@ Marking a task has no effect on tabs, branches or dependency enforcement.
 
 ## Returning to work
 
+Use `workos focus guide` from the recorded Zellij session to return to the
+unique tab named `workos-guide`. This never starts an agent. If the tab was
+renamed or its name reused, verify the workspace yourself.
+
 `prepared.json` records the base commit, branch and directory. `launch.json`
 records a launch request before contacting Zellij and the tab ID on success.
 These are receipts, not proof of a running agent or completed work. Use the
