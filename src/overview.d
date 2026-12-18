@@ -3,6 +3,7 @@ module overview;
 import model : Launch, Prepared, TaskRow;
 import progress : readProgress;
 import records : encode, loadFile;
+import std.exception : enforce;
 import std.file : exists;
 import std.path : buildPath;
 import std.stdio : writeln;
@@ -25,6 +26,8 @@ TaskRow readReceipts(string id) @safe
     if (launch.exists)
     {
         row.launch = loadFile!Launch(launch);
+        enforce(row.launch.get.state == "requested" || row.launch.get.state == "tab-created",
+            "Unknown launch state for " ~ id);
         row.state = row.launch.get.state;
     }
     return row;

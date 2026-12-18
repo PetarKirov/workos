@@ -155,6 +155,24 @@ Dependencies are planning information. You can still prepare or open any
 explicitly selected task. A created tab gives no evidence that a prerequisite
 is complete. See [Dashboard design](docs/dashboard.md) for the UI boundary.
 
+## Browse a batch
+
+Run `workos tui` inside the dev shell. Type to filter by ID, progress or
+workspace state. The preview shows prerequisites and dependents.
+
+| Key | Action |
+| --- | --- |
+| Tab | Toggle an ID in the batch |
+| Enter | Review the batch or the highlighted task if none are marked |
+| F2 | Focus a single existing Zellij tab and leave the picker |
+| F5 | Read the graph again and clear marks and filters |
+| Esc | Exit without acting |
+
+After review, type `prepare` for linked worktrees or `open` for prepared
+tasks. Press Enter without typing to go back. The picker orders selected
+IDs by the graph and never adds prerequisites. Review the current briefs
+and configuration before launching. Use the CLI for in-place preparation.
+
 ## Record progress
 
 ```bash
@@ -239,7 +257,7 @@ uses the default shell unless you set `DEV_SHELL=claude` in the ignored
 
 | Need | Included tools |
 | --- | --- |
-| Local work and agents | Git, OpenSSH, Zellij, Codex, optional Claude Code |
+| Local work and agents | Git, OpenSSH, Zellij, fzf, Codex, optional Claude Code |
 | External integrations | gh, glab, jira, curl |
 | Documents | Poppler utilities including pdftotext, Tesseract, Python with pdfplumber and openpyxl |
 | Local data and development | jq, sqlite3, rg, fd, Python, ldc2 |

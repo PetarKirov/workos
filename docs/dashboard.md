@@ -1,9 +1,10 @@
 # A shared task view for terminal and browser
 
-The first consumer is `workos graph`. The current implementation stops at text
-and JSON. A dashboard should let a user select a task, inspect its prerequisites
-and dependents, and return to the same selection after a refresh. It must remain
-safe to open while work is in progress.
+`workos graph` exposes the snapshot as text or JSON. `workos tui` passes
+its rows to fzf, preserving graph order. The preview shows both directions
+of each dependency. Only IDs from the snapshot can return to the launcher.
+The picker starts with fresh selections on each refresh and returns to the
+first selected ID in graph order when possible.
 
 ## Data flow
 
@@ -19,8 +20,8 @@ safe to open while work is in progress.
    shared prerequisite once and link both dependents to it. A tree widget
    alone would hide the second relationship or duplicate the task.
 4. Refresh explicitly first. Later, coalesce filesystem notifications and
-   reload the snapshot. If a refresh fails, show the error and label the last
-   good view stale. Never run `prepare` or `open` as part of a refresh.
+   reload the snapshot. If a refresh fails, the terminal exits with an error. Label any retained
+   view stale. Never run `prepare` or `open` as part of a refresh.
 
 Workspace receipts distinguish draft, prepared, launch requested and tab
 created. They say nothing about whether an agent is running or a person has

@@ -62,6 +62,7 @@
             glab
             jira-cli-go
             zellij
+            fzf
             codex
             jq
             ripgrep

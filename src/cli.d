@@ -7,6 +7,7 @@ import workos : initialize, plan, prepare, openBatch, focus;
 import overview : listTasks;
 import dag : showGraph;
 import progress : mark;
+import terminal : dashboard;
 
 @(Command("workos", shortDescription: "Prepare local workspaces and open interactive agent sessions."))
 struct WorkOS
@@ -14,6 +15,7 @@ struct WorkOS
     mixin addSubCommand!Init;
     mixin addSubCommand!List;
     mixin addSubCommand!Graph;
+    mixin addSubCommand!Tui;
     mixin addSubCommand!Mark;
     mixin addSubCommand!Plan;
     mixin addSubCommand!Prepare;
@@ -115,4 +117,10 @@ struct Focus
     @(Argument("ID")) string id;
 
     void run() @safe => focus(id);
+}
+
+@(Command("tui", shortDescription: "Browse dependencies, review batches or focus a tab."))
+struct Tui
+{
+    void run() @safe => dashboard();
 }
